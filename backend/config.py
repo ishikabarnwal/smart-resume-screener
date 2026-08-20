@@ -18,7 +18,7 @@ class Settings(BaseSettings):
 
     database_url: str = "sqlite:///./resume_screener.db"
 
-    anthropic_api_key: str | None = None
+    gemini_api_key: str | None = None
 
     cors_origins: list[str] = [
         "http://localhost:3000",

@@ -130,12 +130,12 @@ def test_scoring_a_candidate_without_text_is_409(client, session, recorded_calls
 
 
 def test_a_missing_api_key_is_503(client, candidate, monkeypatch):
-    raise_with(monkeypatch, MatchConfigurationError("ANTHROPIC_API_KEY is not set"))
+    raise_with(monkeypatch, MatchConfigurationError("GEMINI_API_KEY is not set"))
 
     response = client.post(f"/candidates/{candidate.id}/score")
 
     assert response.status_code == 503
-    assert "ANTHROPIC_API_KEY" in response.json()["detail"]
+    assert "GEMINI_API_KEY" in response.json()["detail"]
 
 
 def test_an_unparseable_response_is_502(client, session, candidate, monkeypatch):

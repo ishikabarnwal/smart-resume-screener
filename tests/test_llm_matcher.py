@@ -3,9 +3,9 @@
 import json
 from types import SimpleNamespace
 
-import anthropic
 import httpx
 import pytest
+from google.genai import errors
 
 from backend.services import llm_matcher
 from backend.services.llm_matcher import (
@@ -37,21 +37,26 @@ VALID_PAYLOAD = {
 }
 
 
-def text_block(text):
-    return SimpleNamespace(type="text", text=text)
+def part(text, thought=None):
+    return SimpleNamespace(text=text, thought=thought)
 
 
-def thinking_block():
-    return SimpleNamespace(type="thinking", thinking="considering the resume")
+def response_with(parts, finish_reason="STOP", block_reason=None):
+    """Mirrors the shape of a real GenerateContentResponse."""
+    feedback = SimpleNamespace(block_reason=block_reason) if block_reason else None
+    candidate = SimpleNamespace(
+        content=SimpleNamespace(parts=parts), finish_reason=finish_reason
+    )
+    return SimpleNamespace(candidates=[candidate], prompt_feedback=feedback)
 
 
-class FakeMessages:
+class FakeModels:
     def __init__(self, response=None, error=None):
         self._response = response
         self._error = error
         self.calls = []
 
-    def create(self, **kwargs):
+    def generate_content(self, **kwargs):
         self.calls.append(kwargs)
         if self._error is not None:
             raise self._error
@@ -59,15 +64,17 @@ class FakeMessages:
 
 
 class FakeClient:
-    """Stands in for anthropic.Anthropic with the surface the service uses."""
+    """Stands in for genai.Client with the surface the service uses."""
 
     def __init__(self, response=None, error=None):
-        self.messages = FakeMessages(response=response, error=error)
+        self.models = FakeModels(response=response, error=error)
 
 
-def client_returning(text, stop_reason="end_turn", blocks=None):
-    content = blocks if blocks is not None else [text_block(text)]
-    return FakeClient(SimpleNamespace(content=content, stop_reason=stop_reason))
+def client_returning(text, finish_reason="STOP", parts=None, block_reason=None):
+    blocks = parts if parts is not None else [part(text)]
+    return FakeClient(
+        response_with(blocks, finish_reason=finish_reason, block_reason=block_reason)
+    )
 
 
 def run(client):
@@ -118,19 +125,22 @@ def test_accepts_empty_extraction_lists():
     assert result["extracted_skills"] == []
 
 
-def test_ignores_thinking_blocks():
-    blocks = [thinking_block(), text_block(json.dumps(VALID_PAYLOAD))]
+def test_ignores_thought_parts():
+    parts = [
+        part("the candidate looks strong", thought=True),
+        part(json.dumps(VALID_PAYLOAD)),
+    ]
 
-    result = run(client_returning(None, blocks=blocks))
+    result = run(client_returning(None, parts=parts))
 
     assert result["match_score"] == 8
 
 
-def test_joins_text_split_across_blocks():
+def test_joins_text_split_across_parts():
     raw = json.dumps(VALID_PAYLOAD)
-    blocks = [text_block(raw[:20]), text_block(raw[20:])]
+    parts = [part(raw[:20]), part(raw[20:])]
 
-    assert run(client_returning(None, blocks=blocks)) == VALID_PAYLOAD
+    assert run(client_returning(None, parts=parts)) == VALID_PAYLOAD
 
 
 def test_unwraps_a_fenced_response():
@@ -147,12 +157,19 @@ def test_the_request_carries_the_resume_and_the_job_description():
 
     match_candidate("RESUME BODY", "JOB BODY", client=client)
 
-    sent = client.messages.calls[0]
-    prompt = sent["messages"][0]["content"]
-    assert "RESUME BODY" in prompt
-    assert "JOB BODY" in prompt
-    assert sent["system"] == llm_matcher.SYSTEM_PROMPT
+    sent = client.models.calls[0]
+    assert "RESUME BODY" in sent["contents"]
+    assert "JOB BODY" in sent["contents"]
+    assert sent["config"].system_instruction == llm_matcher.SYSTEM_PROMPT
     assert sent["model"] == llm_matcher.MODEL
+
+
+def test_the_request_asks_for_json_output():
+    client = client_returning(json.dumps(VALID_PAYLOAD))
+
+    match_candidate("resume", "job", client=client)
+
+    assert client.models.calls[0]["config"].response_mime_type == "application/json"
 
 
 def test_only_one_call_is_made():
@@ -160,7 +177,7 @@ def test_only_one_call_is_made():
 
     match_candidate("resume", "job", client=client)
 
-    assert len(client.messages.calls) == 1
+    assert len(client.models.calls) == 1
 
 
 def test_empty_resume_is_rejected_before_any_call():
@@ -169,7 +186,7 @@ def test_empty_resume_is_rejected_before_any_call():
     with pytest.raises(MatchConfigurationError, match="empty resume"):
         match_candidate("   ", "Python.", client=client)
 
-    assert client.messages.calls == []
+    assert client.models.calls == []
 
 
 def test_empty_job_description_is_rejected_before_any_call():
@@ -178,7 +195,7 @@ def test_empty_job_description_is_rejected_before_any_call():
     with pytest.raises(MatchConfigurationError, match="empty job description"):
         match_candidate("A resume.", "  ", client=client)
 
-    assert client.messages.calls == []
+    assert client.models.calls == []
 
 
 # --- malformed responses -----------------------------------------------------
@@ -253,15 +270,50 @@ def test_an_empty_response_raises():
         run(client_returning(""))
 
 
-def test_a_refusal_raises():
-    client = client_returning(json.dumps(VALID_PAYLOAD), stop_reason="refusal")
+def test_a_response_with_no_candidates_raises():
+    client = FakeClient(SimpleNamespace(candidates=[], prompt_feedback=None))
+
+    with pytest.raises(MatchResponseError, match="no candidates"):
+        run(client)
+
+
+# --- withheld answers --------------------------------------------------------
+
+
+def test_a_safety_stop_raises():
+    client = client_returning(json.dumps(VALID_PAYLOAD), finish_reason="SAFETY")
 
     with pytest.raises(MatchResponseError, match="declined"):
         run(client)
 
 
+def test_other_declining_finish_reasons_raise():
+    for reason in ("PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"):
+        client = client_returning(json.dumps(VALID_PAYLOAD), finish_reason=reason)
+        with pytest.raises(MatchResponseError, match="declined"):
+            run(client)
+
+
 def test_a_truncated_turn_raises():
-    client = client_returning(json.dumps(VALID_PAYLOAD), stop_reason="max_tokens")
+    client = client_returning(json.dumps(VALID_PAYLOAD), finish_reason="MAX_TOKENS")
+
+    with pytest.raises(MatchResponseError, match="cut off"):
+        run(client)
+
+
+def test_a_blocked_prompt_raises():
+    client = client_returning(
+        json.dumps(VALID_PAYLOAD), finish_reason="SAFETY", block_reason="SAFETY"
+    )
+
+    with pytest.raises(MatchResponseError, match="blocked before scoring"):
+        run(client)
+
+
+def test_an_enum_finish_reason_is_read_by_name():
+    """Real responses carry a FinishReason enum, not a bare string."""
+    enum_like = SimpleNamespace(name="MAX_TOKENS")
+    client = client_returning(json.dumps(VALID_PAYLOAD), finish_reason=enum_like)
 
     with pytest.raises(MatchResponseError, match="cut off"):
         run(client)
@@ -270,23 +322,28 @@ def test_a_truncated_turn_raises():
 # --- transport failures ------------------------------------------------------
 
 
-def test_an_api_status_error_is_wrapped():
-    error = anthropic.RateLimitError(
-        "rate limited",
-        response=httpx.Response(
-            429, request=httpx.Request("POST", "https://api.anthropic.com/v1/messages")
-        ),
-        body=None,
+def test_an_api_error_is_wrapped():
+    error = errors.ClientError(
+        429,
+        {"error": {"code": 429, "message": "rate limited", "status": "RESOURCE_EXHAUSTED"}},
     )
 
     with pytest.raises(MatchRequestError, match="429"):
         run(FakeClient(error=error))
 
 
-def test_a_connection_error_is_wrapped():
-    error = anthropic.APIConnectionError(
-        request=httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+def test_a_server_error_is_wrapped():
+    error = errors.ServerError(
+        503,
+        {"error": {"code": 503, "message": "model overloaded", "status": "UNAVAILABLE"}},
     )
+
+    with pytest.raises(MatchRequestError, match="model overloaded"):
+        run(FakeClient(error=error))
+
+
+def test_a_connection_error_is_wrapped():
+    error = httpx.ConnectError("connection refused")
 
     with pytest.raises(MatchRequestError, match="Could not reach"):
         run(FakeClient(error=error))
@@ -299,8 +356,8 @@ def test_a_missing_api_key_raises_a_clear_error(monkeypatch):
     from backend.config import Settings
 
     monkeypatch.setattr(
-        llm_matcher, "get_settings", lambda: Settings(anthropic_api_key=None)
+        llm_matcher, "get_settings", lambda: Settings(gemini_api_key=None)
     )
 
-    with pytest.raises(MatchConfigurationError, match="ANTHROPIC_API_KEY is not set"):
+    with pytest.raises(MatchConfigurationError, match="GEMINI_API_KEY is not set"):
         llm_matcher.build_client()

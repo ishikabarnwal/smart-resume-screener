@@ -4,19 +4,26 @@ import json
 import re
 from typing import Any
 
-import anthropic
+import httpx
+from google import genai
+from google.genai import errors, types
 
 from backend.config import get_settings
 
-MODEL = "claude-opus-5"
-MAX_TOKENS = 16000
-EFFORT = "medium"
+MODEL = "gemini-3.6-flash"
+MAX_OUTPUT_TOKENS = 8192
+TEMPERATURE = 0.0
 
 MIN_SCORE = 1
 MAX_SCORE = 10
 
 LIST_FIELDS = ("extracted_skills", "extracted_experience", "extracted_education")
 REQUIRED_FIELDS = (*LIST_FIELDS, "match_score", "justification")
+
+# Reasons the model stopped that mean it withheld an answer rather than gave one.
+DECLINED_REASONS = frozenset(
+    {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION"}
+)
 
 SYSTEM_PROMPT = """\
 You are a technical recruiter screening one resume against one job description.
@@ -82,21 +89,21 @@ class MatchResponseError(MatchError):
     """A response came back but was not the JSON object that was asked for."""
 
 
-def build_client() -> anthropic.Anthropic:
+def build_client() -> genai.Client:
     settings = get_settings()
-    if not settings.anthropic_api_key:
+    if not settings.gemini_api_key:
         raise MatchConfigurationError(
-            "ANTHROPIC_API_KEY is not set, so resumes cannot be scored. "
+            "GEMINI_API_KEY is not set, so resumes cannot be scored. "
             "Add it to your .env file."
         )
-    return anthropic.Anthropic(api_key=settings.anthropic_api_key)
+    return genai.Client(api_key=settings.gemini_api_key)
 
 
 def match_candidate(
     resume_text: str,
     job_description: str,
     *,
-    client: anthropic.Anthropic | None = None,
+    client: genai.Client | None = None,
 ) -> dict[str, Any]:
     """Compare one resume to one job description and return the parsed result.
 
@@ -111,40 +118,34 @@ def match_candidate(
     client = client or build_client()
 
     try:
-        response = client.messages.create(
+        response = client.models.generate_content(
             model=MODEL,
-            max_tokens=MAX_TOKENS,
-            system=SYSTEM_PROMPT,
-            output_config={"effort": EFFORT},
-            messages=[
-                {
-                    "role": "user",
-                    "content": USER_PROMPT_TEMPLATE.format(
-                        job_description=job_description.strip(),
-                        resume_text=resume_text.strip(),
-                    ),
-                }
-            ],
+            contents=USER_PROMPT_TEMPLATE.format(
+                job_description=job_description.strip(),
+                resume_text=resume_text.strip(),
+            ),
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+                # Belt and braces alongside the prompt: the API itself refuses
+                # to emit anything but JSON, so fences cannot come back.
+                response_mime_type="application/json",
+                temperature=TEMPERATURE,
+                max_output_tokens=MAX_OUTPUT_TOKENS,
+            ),
         )
-    except anthropic.APIStatusError as exc:
+    except errors.APIError as exc:
         raise MatchRequestError(
-            f"The scoring request failed with status {exc.status_code}: {exc.message}"
+            f"The scoring request failed with status {exc.code}: {exc.message}"
         ) from exc
-    except anthropic.APIConnectionError as exc:
+    except httpx.RequestError as exc:
         raise MatchRequestError(f"Could not reach the scoring service: {exc}") from exc
 
     return _parse_response(response)
 
 
 def _parse_response(response: Any) -> dict[str, Any]:
-    stop_reason = getattr(response, "stop_reason", None)
-    if stop_reason == "refusal":
-        raise MatchResponseError("The model declined to score this resume")
-    if stop_reason == "max_tokens":
-        raise MatchResponseError(
-            "The response was cut off before the JSON was complete; "
-            "raise MAX_TOKENS and try again"
-        )
+    _check_prompt_was_accepted(response)
+    _check_finish_reason(response)
 
     text = _response_text(response)
     if not text:
@@ -161,11 +162,49 @@ def _parse_response(response: Any) -> dict[str, Any]:
     return _validate(payload)
 
 
+def _check_prompt_was_accepted(response: Any) -> None:
+    """A blocked prompt comes back with feedback and no usable candidate."""
+    feedback = getattr(response, "prompt_feedback", None)
+    block_reason = getattr(feedback, "block_reason", None) if feedback else None
+    if block_reason:
+        raise MatchResponseError(
+            f"The prompt was blocked before scoring ({_name_of(block_reason)})"
+        )
+
+
+def _check_finish_reason(response: Any) -> None:
+    candidates = getattr(response, "candidates", None) or []
+    if not candidates:
+        raise MatchResponseError("The model returned no candidates")
+
+    reason = _name_of(getattr(candidates[0], "finish_reason", None))
+    if reason in DECLINED_REASONS:
+        raise MatchResponseError(
+            f"The model declined to score this resume ({reason})"
+        )
+    if reason == "MAX_TOKENS":
+        raise MatchResponseError(
+            "The response was cut off before the JSON was complete; "
+            "raise MAX_OUTPUT_TOKENS and try again"
+        )
+
+
 def _response_text(response: Any) -> str:
-    """Join the text blocks, skipping thinking blocks and anything else."""
+    """Join the text parts, skipping any the model marked as its thinking."""
+    candidate = response.candidates[0]
+    content = getattr(candidate, "content", None)
+    parts = getattr(content, "parts", None) or []
+
     return "".join(
-        block.text for block in response.content if getattr(block, "type", None) == "text"
+        part.text
+        for part in parts
+        if getattr(part, "thought", None) is not True and getattr(part, "text", None)
     ).strip()
+
+
+def _name_of(value: Any) -> str:
+    """Enum members render as 'FinishReason.STOP', so take the bare name."""
+    return getattr(value, "name", None) or str(value or "")
 
 
 def _strip_code_fences(text: str) -> str:

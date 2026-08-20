@@ -8,7 +8,7 @@ with per-candidate match scores and reasoning.
 - FastAPI (Python) backend
 - SQLite for storage
 - pdfplumber for resume text extraction
-- LLM-based matching between resume text and job description
+- Google Gemini for matching resume text against a job description
 
 ## Setup
 
@@ -56,13 +56,17 @@ curl -X POST http://127.0.0.1:8000/jobs/1/candidates -F "file=@resume.pdf"
 
 ## LLM Prompts
 
-Scoring is a single call to `claude-opus-5` (`backend/services/llm_matcher.py`),
-sent with `max_tokens=16000` and `effort="medium"`. The model is asked to
-return one JSON object and nothing else; the response is parsed with
-`json.loads` and validated before it reaches the database. Anything that is not
-a JSON object in the expected shape raises an error rather than being stored.
+Scoring is a single call to Google's `gemini-3.6-flash`
+(`backend/services/llm_matcher.py`), sent with `temperature=0.0` and
+`max_output_tokens=8192`. The prompt asks for one JSON object and nothing
+else, and the request also sets `response_mime_type="application/json"` so the
+API itself will not return prose or code fences. The reply is still parsed with
+`json.loads` and validated before it reaches the database, because valid JSON
+can still be the wrong shape.
 
 ### System prompt
+
+Sent as `system_instruction`:
 
 ```text
 You are a technical recruiter screening one resume against one job description.
@@ -100,7 +104,8 @@ empty string, and if a list has nothing in it use an empty array.
 
 ### User prompt
 
-The job description and resume text are substituted into this template:
+The job description and resume text are substituted into this template and sent
+as `contents`:
 
 ```text
 <job_description>
@@ -144,7 +149,8 @@ Score this resume against the job description and return the JSON object.
 `match_candidate` rejects a response that is not a JSON object, is missing any
 of the five keys, has a non-list extraction field, has a `match_score` that is
 not an integer from 1 to 10, or has a non-string `justification`. A
-refusal or a reply cut short by the token limit is reported as its own error.
+reply the model withheld on safety grounds, one cut short by the token limit,
+and a prompt that was blocked outright are each reported as their own error.
 The endpoint maps these to 502, and a missing API key to 503.
 
 ## Tests
