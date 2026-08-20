@@ -1,0 +1,89 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R 5 0 R] /Count 2 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 7 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 307 >>
+stream
+BT
+/F1 12 Tf
+72 720 Td
+16 TL
+(Priya Nandakumar) Tj
+T*
+(Backend Engineer) Tj
+T*
+(priya.nandakumar@example.com | +91 98765 43210) Tj
+T*
+() Tj
+T*
+(SUMMARY) Tj
+T*
+(Backend engineer with six years building Python services.) Tj
+T*
+() Tj
+T*
+(SKILLS) Tj
+T*
+(Python, FastAPI, PostgreSQL, Docker, AWS, Redis) Tj
+T*
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 7 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 455 >>
+stream
+BT
+/F1 12 Tf
+72 720 Td
+16 TL
+(EXPERIENCE) Tj
+T*
+(Senior Backend Engineer, Meridian Labs \(2022 - Present\)) Tj
+T*
+(Built REST APIs serving 40,000 requests per minute.) Tj
+T*
+(Cut p99 latency by 60% by reworking the caching layer.) Tj
+T*
+() Tj
+T*
+(Backend Engineer, Kestrel Systems \(2019 - 2022\)) Tj
+T*
+(Owned the billing service and its Postgres schema.) Tj
+T*
+() Tj
+T*
+(EDUCATION) Tj
+T*
+(B.E. Computer Science, PSG College of Technology, 2018) Tj
+T*
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 8
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000121 00000 n 
+0000000247 00000 n 
+0000000605 00000 n 
+0000000731 00000 n 
+0000001237 00000 n 
+trailer
+<< /Size 8 /Root 1 0 R >>
+startxref
+1307
+%%EOF

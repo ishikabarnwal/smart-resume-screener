@@ -1,0 +1,5 @@
+# Normalise line endings for text, but never rewrite binary fixtures:
+# a PDF's xref table stores byte offsets, so CRLF conversion corrupts it.
+* text=auto
+
+*.pdf binary

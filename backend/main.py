@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.api.routes import health
+from backend.api.routes import candidates, health
 from backend.config import get_settings
 from backend.db.session import init_db
 
@@ -34,6 +34,7 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(health.router)
+    app.include_router(candidates.router)
 
     return app
 

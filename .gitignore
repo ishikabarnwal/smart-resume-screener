@@ -49,6 +49,3 @@ data/resumes/
 .idea/
 .DS_Store
 Thumbs.db
-
-# Local tooling
-.claude/

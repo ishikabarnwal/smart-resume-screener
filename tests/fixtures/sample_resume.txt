@@ -1,0 +1,13 @@
+Rahul Iyer
+Data Analyst
+rahul.iyer@example.com
+
+SKILLS
+SQL, Python, Tableau, dbt, Excel
+
+EXPERIENCE
+Data Analyst, Zeta Retail (2021 - Present)
+Built the weekly revenue dashboard used by the leadership team.
+
+EDUCATION
+B.Sc. Statistics, Christ University, 2021

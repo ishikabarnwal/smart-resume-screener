@@ -1,26 +1,8 @@
 import pytest
 from sqlalchemy import inspect, select
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import sessionmaker
 
-from backend.db.base import Base
-from backend.db.session import build_engine
 from backend.models import Candidate, Job
-
-
-@pytest.fixture()
-def engine(tmp_path):
-    engine = build_engine(f"sqlite:///{(tmp_path / 'test.db').as_posix()}")
-    Base.metadata.create_all(bind=engine)
-    yield engine
-    engine.dispose()
-
-
-@pytest.fixture()
-def session(engine):
-    factory = sessionmaker(bind=engine, expire_on_commit=False)
-    with factory() as session:
-        yield session
 
 
 def test_tables_are_created(engine):
