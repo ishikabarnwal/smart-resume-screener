@@ -4,9 +4,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import sessionmaker
 
+from backend.api.routes import jobs
 from backend.db.base import Base
 from backend.db.session import build_engine, get_db
 from backend.main import app
+from backend.services.title_check import TitleVerdict
 
 FIXTURES_DIR = Path(__file__).parent / "fixtures"
 
@@ -48,3 +50,18 @@ def client(session_factory):
     app.dependency_overrides[get_db] = override_get_db
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def approving_title_check(monkeypatch):
+    """Stop job creation reaching the network in every test.
+
+    Creating a job asks the model whether the title fits the description, so
+    without this the whole suite would make real API calls. Tests that care
+    about the check patch over this with their own answer.
+    """
+
+    def approve(title, description):
+        return TitleVerdict(matches=True, reason="")
+
+    monkeypatch.setattr(jobs, "check_title_matches_description", approve)

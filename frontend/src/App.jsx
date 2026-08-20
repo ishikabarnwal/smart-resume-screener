@@ -40,6 +40,17 @@ export default function App() {
     }
   }
 
+  async function handleDeleteJob(jobId) {
+    setError(null);
+    try {
+      await api.deleteJob(jobId);
+      setJobs((current) => current.filter((job) => job.id !== jobId));
+      if (jobId === selectedJobId) setSelectedJobId(null);
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+
   async function handleUpload(file) {
     setError(null);
     try {
@@ -90,6 +101,7 @@ export default function App() {
             jobs={jobs}
             selectedJobId={selectedJobId}
             onSelect={setSelectedJobId}
+            onDelete={handleDeleteJob}
           />
           <ResumeUpload disabled={!selectedJobId} onUpload={handleUpload} />
         </div>

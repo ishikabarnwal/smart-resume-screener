@@ -17,6 +17,9 @@ async function request(path, options = {}) {
     throw new Error(detail);
   }
 
+  // 204 replies (delete) carry no body to parse.
+  if (response.status === 204) return null;
+
   return response.json();
 }
 
@@ -30,6 +33,10 @@ export function createJob(title, description) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ title, description }),
   });
+}
+
+export function deleteJob(jobId) {
+  return request(`/jobs/${jobId}`, { method: "DELETE" });
 }
 
 export function uploadResume(jobId, file) {

@@ -1,4 +1,9 @@
-export default function JobList({ jobs, selectedJobId, onSelect }) {
+export default function JobList({ jobs, selectedJobId, onSelect, onDelete }) {
+  function handleDelete(job) {
+    const message = `Delete "${job.title}" and every resume uploaded against it?`;
+    if (window.confirm(message)) onDelete(job.id);
+  }
+
   return (
     <section className="card">
       <h2>Jobs</h2>
@@ -8,7 +13,7 @@ export default function JobList({ jobs, selectedJobId, onSelect }) {
       ) : (
         <ul className="job-list">
           {jobs.map((job) => (
-            <li key={job.id}>
+            <li key={job.id} className="job-row">
               <button
                 type="button"
                 className={job.id === selectedJobId ? "job selected" : "job"}
@@ -16,6 +21,15 @@ export default function JobList({ jobs, selectedJobId, onSelect }) {
               >
                 <span className="job-title">{job.title}</span>
                 <span className="muted">{job.description}</span>
+              </button>
+              <button
+                type="button"
+                className="job-delete"
+                title="Delete this job"
+                aria-label={`Delete ${job.title}`}
+                onClick={() => handleDelete(job)}
+              >
+                ×
               </button>
             </li>
           ))}

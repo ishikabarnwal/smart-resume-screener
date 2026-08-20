@@ -291,11 +291,15 @@ button:disabled {
   gap: 8px;
 }
 
+.job-row {
+  position: relative;
+}
+
 button.job {
   display: block;
   width: 100%;
   margin: 0;
-  padding: 12px 14px;
+  padding: 12px 40px 12px 14px;
   text-align: left;
   font-weight: 400;
   letter-spacing: 0;
@@ -319,6 +323,46 @@ button.job.selected:hover:not(:disabled) {
   border-color: var(--accent);
   background: var(--accent-soft);
   box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Sits over the top-right corner of the job button, which reserves room for it. */
+.job-delete {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 17px;
+  line-height: 1;
+  opacity: 0.5;
+  box-shadow: none;
+  transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.job-row:hover .job-delete,
+.job-delete:focus-visible {
+  opacity: 1;
+}
+
+.job-delete:hover:not(:disabled),
+.job-delete:active:not(:disabled) {
+  background: var(--low-soft);
+  border-color: var(--low-soft-border);
+  color: var(--low);
+  transform: none;
+}
+
+.job-delete:focus-visible {
+  box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
 .job-title {
