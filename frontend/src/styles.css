@@ -80,7 +80,7 @@ h1 {
   margin: 0 0 8px;
 }
 
-/* CSS-only logo mark: rounded tile ruled like a document. */
+/* CSS-only logo mark: flat accent tile ruled like a document. */
 h1::before {
   content: "";
   flex-shrink: 0;
@@ -91,8 +91,7 @@ h1::before {
     linear-gradient(#fff, #fff) 12px 14px / 20px 3px no-repeat,
     linear-gradient(#fff, #fff) 12px 21px / 15px 3px no-repeat,
     linear-gradient(#fff, #fff) 12px 28px / 11px 3px no-repeat,
-    linear-gradient(145deg, #6b8dc2 0%, var(--accent) 52%, var(--sage) 100%);
-  box-shadow: 0 2px 8px rgba(74, 111, 165, 0.32);
+    var(--accent);
 }
 
 header .muted {
