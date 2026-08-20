@@ -36,14 +36,18 @@ uvicorn backend.main:app --reload
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/health` | Service health check |
+| POST | `/jobs` | Create a job from a title and description |
+| GET | `/jobs` | List jobs, newest first |
+| GET | `/jobs/{job_id}` | Fetch a single job |
 | POST | `/jobs/{job_id}/candidates` | Upload a resume (`.pdf` or `.txt`), extract its text, store it |
 | GET | `/jobs/{job_id}/candidates` | List the candidates uploaded for a job |
 
-Uploads are capped at 10 MB and must be `.pdf` or `.txt`. Jobs cannot be created
-over the API yet, so seed one directly:
+Uploads are capped at 10 MB and must be `.pdf` or `.txt`.
 
 ```bash
-python -c "from backend.db.session import SessionLocal; from backend.models import Job; s = SessionLocal(); j = Job(title='Backend Engineer', description='Python, FastAPI, PostgreSQL.'); s.add(j); s.commit(); print(j.id)"
+curl -X POST http://127.0.0.1:8000/jobs -H 'Content-Type: application/json' -d '{"title": "Backend Engineer", "description": "Python, FastAPI, PostgreSQL."}'
+
+curl -X POST http://127.0.0.1:8000/jobs/1/candidates -F "file=@resume.pdf"
 ```
 
 ## Tests

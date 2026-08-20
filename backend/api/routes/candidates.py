@@ -5,8 +5,9 @@ from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from backend.api.deps import get_job_or_404
 from backend.db.session import get_db
-from backend.models import Candidate, Job
+from backend.models import Candidate
 from backend.schemas.candidate import CandidateCreated, CandidateSummary
 from backend.services.resume_parser import (
     SUPPORTED_EXTENSIONS,
@@ -19,15 +20,6 @@ router = APIRouter(prefix="/jobs/{job_id}/candidates", tags=["candidates"])
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 CHUNK_SIZE = 64 * 1024
-
-
-def _get_job_or_404(db: Session, job_id: int) -> Job:
-    job = db.get(Job, job_id)
-    if job is None:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND, detail=f"Job {job_id} not found"
-        )
-    return job
 
 
 def _save_upload(upload: UploadFile, destination: Path) -> None:
@@ -52,7 +44,7 @@ def upload_candidate(
     db: Session = Depends(get_db),
 ) -> CandidateCreated:
     """Upload a resume, extract its text, and store it against a job."""
-    job = _get_job_or_404(db, job_id)
+    job = get_job_or_404(db, job_id)
 
     # Path().name drops any directory components a client may have sent.
     filename = Path(file.filename or "").name
@@ -106,7 +98,7 @@ def list_candidates(
     db: Session = Depends(get_db),
 ) -> list[Candidate]:
     """List every candidate uploaded against a job, newest first."""
-    _get_job_or_404(db, job_id)
+    get_job_or_404(db, job_id)
 
     statement = (
         select(Candidate)
