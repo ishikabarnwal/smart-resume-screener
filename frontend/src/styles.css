@@ -1,13 +1,32 @@
 :root {
-  --bg: #f6f7f9;
+  /* Neutrals */
+  --bg: #f4f6f9;
   --panel: #ffffff;
-  --border: #dfe3e8;
-  --text: #1c2330;
-  --muted: #6b7280;
-  --accent: #2f5bd7;
-  --high: #157a4a;
-  --mid: #9a6700;
-  --low: #a8323b;
+  --border: #e3e8ef;
+  --border-strong: #cbd5e1;
+  --text: #0f172a;
+  --muted: #64748b;
+
+  /* Primary accent */
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-active: #1e40af;
+  --accent-soft: #eff4ff;
+  --accent-soft-border: #c7d7fe;
+  --accent-ring: rgba(37, 99, 235, 0.22);
+
+  /* Score bands */
+  --high: #15803d;
+  --mid: #b45309;
+  --low: #b91c1c;
+  --low-soft: #fef2f2;
+  --low-soft-border: #fecaca;
+
+  /* Shape */
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 1px 3px rgba(15, 23, 42, 0.07), 0 6px 16px rgba(15, 23, 42, 0.05);
 }
 
 * {
@@ -18,43 +37,57 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 .page {
   max-width: 1100px;
   margin: 0 auto;
-  padding: 24px 16px 48px;
+  padding: 32px 20px 56px;
+}
+
+header {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--border);
 }
 
 h1 {
-  font-size: 24px;
-  margin: 0 0 4px;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+  margin: 0 0 6px;
 }
 
 h2 {
   font-size: 17px;
+  letter-spacing: -0.01em;
   margin: 0 0 12px;
 }
 
 h4 {
-  font-size: 13px;
+  font-size: 12px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   color: var(--muted);
-  margin: 12px 0 4px;
+  margin: 16px 0 6px;
 }
 
 .muted {
   color: var(--muted);
 }
 
+header .muted {
+  margin: 0;
+  max-width: 60ch;
+}
+
 .columns {
   display: grid;
   grid-template-columns: 320px 1fr;
-  gap: 20px;
+  gap: 24px;
   align-items: start;
-  margin-top: 20px;
+  margin-top: 24px;
 }
 
 @media (max-width: 800px) {
@@ -66,56 +99,118 @@ h4 {
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 .card {
   background: var(--panel);
   border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 16px;
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
 }
 
 form.card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 label {
   font-size: 13px;
   font-weight: 600;
+  color: #334155;
 }
 
 input[type="text"],
 input:not([type]),
 textarea {
   width: 100%;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
+  padding: 9px 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--panel);
+  color: inherit;
   font: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+input[type="text"]:focus,
+input:not([type]):focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #94a3b8;
 }
 
 textarea {
   resize: vertical;
 }
 
+input[type="file"] {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  padding: 7px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: #f8fafc;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+input[type="file"]::file-selector-button:hover {
+  background: #eef2f7;
+  border-color: #94a3b8;
+}
+
 button {
   align-self: flex-start;
-  margin-top: 8px;
-  padding: 8px 14px;
+  margin-top: 10px;
+  padding: 9px 16px;
   border: 1px solid var(--accent);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   background: var(--accent);
   color: #fff;
   font: inherit;
+  font-weight: 600;
   cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: background 0.15s ease, border-color 0.15s ease,
+    box-shadow 0.15s ease, transform 0.05s ease;
+}
+
+button:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+button:active:not(:disabled) {
+  background: var(--accent-active);
+  border-color: var(--accent-active);
+  transform: translateY(1px);
+}
+
+button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
 button:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .job-list {
@@ -124,28 +219,38 @@ button:disabled {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 button.job {
   display: block;
   width: 100%;
   margin: 0;
-  padding: 10px;
+  padding: 12px;
   text-align: left;
-  background: transparent;
+  font-weight: 400;
+  background: var(--panel);
   color: var(--text);
   border: 1px solid var(--border);
+  box-shadow: none;
 }
 
-button.job.selected {
+button.job:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: var(--border-strong);
+}
+
+button.job.selected,
+button.job.selected:hover:not(:disabled) {
   border-color: var(--accent);
-  background: #eef2fd;
+  background: var(--accent-soft);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .job-title {
   display: block;
   font-weight: 600;
+  margin-bottom: 2px;
 }
 
 button.job .muted {
@@ -163,27 +268,43 @@ button.job .muted {
 
 .candidate-list {
   list-style: none;
-  margin: 12px 0 0;
+  margin: 16px 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+}
+
+.candidate {
+  box-shadow: var(--shadow-md);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.candidate:hover {
+  border-color: var(--border-strong);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 10px 24px rgba(15, 23, 42, 0.07);
 }
 
 .candidate-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
 }
 
 .score {
   flex-shrink: 0;
-  padding: 3px 10px;
+  min-width: 74px;
+  padding: 8px 14px;
   border-radius: 999px;
+  text-align: center;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 16px;
+  letter-spacing: -0.01em;
   color: #fff;
+  box-shadow: var(--shadow-sm);
 }
 
 .score.high {
@@ -196,14 +317,17 @@ button.job .muted {
   background: var(--low);
 }
 .score.unscored {
-  background: transparent;
-  border: 1px dashed var(--border);
+  background: #f8fafc;
+  border: 1px dashed var(--border-strong);
   color: var(--muted);
-  font-weight: 500;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: none;
 }
 
 .justification {
-  margin: 10px 0 0;
+  margin: 14px 0 0;
+  color: #334155;
 }
 
 .facts ul {
@@ -212,41 +336,56 @@ button.job .muted {
 }
 
 .facts li + li {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 
 .chip {
-  background: #eef2fd;
-  border: 1px solid #d3ddf8;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-soft-border);
   border-radius: 999px;
-  padding: 2px 10px;
+  padding: 4px 12px;
   font-size: 13px;
+  font-weight: 500;
+  color: var(--accent-active);
+}
+
+.candidate button {
+  margin-top: 18px;
 }
 
 .error {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  margin-top: 16px;
-  padding: 10px 14px;
-  border: 1px solid #f0c2c6;
-  border-radius: 6px;
-  background: #fdf0f1;
+  gap: 16px;
+  margin-top: 20px;
+  padding: 12px 16px;
+  border: 1px solid var(--low-soft-border);
+  border-left: 4px solid var(--low);
+  border-radius: var(--radius-sm);
+  background: var(--low-soft);
   color: var(--low);
+  box-shadow: var(--shadow-sm);
 }
 
 .error button {
   margin: 0;
-  padding: 4px 10px;
+  padding: 5px 12px;
   background: transparent;
   border-color: currentColor;
   color: inherit;
   font-size: 13px;
+  box-shadow: none;
+}
+
+.error button:hover:not(:disabled) {
+  background: var(--low);
+  border-color: var(--low);
+  color: #fff;
 }

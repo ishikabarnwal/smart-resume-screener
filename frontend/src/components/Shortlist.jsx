@@ -3,7 +3,7 @@ function ScoreBadge({ score }) {
     return <span className="score unscored">not scored</span>;
   }
 
-  const band = score >= 8 ? "high" : score >= 5 ? "mid" : "low";
+  const band = score >= 7 ? "high" : score >= 4 ? "mid" : "low";
   return <span className={`score ${band}`}>{score}/10</span>;
 }
 
