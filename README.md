@@ -1,70 +1,50 @@
 # Smart Resume Screener
 
-Upload a job description, upload resumes against it, and get back a ranked
-shortlist where every candidate carries a 1-10 match score and a written
-justification for that score. Skills, work history and education are pulled out
-of each resume automatically, so the shortlist is readable without opening a
-single PDF.
+Upload a job description, upload resumes against it, get back a ranked
+shortlist. Every candidate carries a 1-10 match score, a written justification
+for it, and the skills, work history and education pulled out of their resume.
 
 ## Architecture
 
-**Backend** - FastAPI serving a small REST API, SQLAlchemy 2.0 over SQLite,
-pdfplumber for PDF text extraction, and Google Gemini for both the resume
-extraction/scoring pass and a cheap title/description sanity check.
-
-**Frontend** - React 18 single-page app built with Vite, plain CSS, no UI
-library. It talks to the API over `fetch` and keeps all state in component
-state, since the whole app is one screen.
-
-### How data flows
+FastAPI + SQLAlchemy over SQLite on the backend, React 18 + Vite on the front,
+pdfplumber for PDF text, Gemini for the extraction/scoring pass and for a cheap
+title/description check. No queues or background jobs - every step is one
+request/response cycle.
 
 ```text
-  Browser (React + Vite)
-        |
-        |  1. POST /jobs                     { title, description }
-        v
-   FastAPI  ---->  Gemini title check  ---->  422 if the title names a
-        |                                     plainly different role;
-        |                                     201 + row in SQLite otherwise
-        |
-        |  2. POST /jobs/{id}/candidates     resume file (.pdf / .txt)
-        v
-   FastAPI  ---->  pdfplumber  ---->  raw_text  ---->  SQLite (candidates)
-        |
-        |  3. POST /candidates/{id}/score
-        v
-   FastAPI  ---->  Gemini, ONE call  ---->  extracted_skills
-        |                                   extracted_experience
-        |                                   extracted_education
-        |                                   match_score  (1-10)
-        |                                   justification
-        |                                        |
-        |                                        v
-        |                        written back to the same candidate row
-        |
-        |  4. GET /jobs/{id}/candidates/shortlist
-        v
-   Ranked list: highest score first, unscored candidates last
+Browser (React + Vite)
+   |
+   |  POST /jobs                       title + description
+   +--> title check (Gemini) ------->  422 if the title names a different
+   |                                   role, otherwise the job row is written
+   |
+   |  POST /jobs/{id}/candidates       .pdf / .txt
+   +--> pdfplumber -> raw_text ---->   candidates row
+   |
+   |  POST /candidates/{id}/score
+   +--> Gemini, ONE call ---------->   skills + experience + education
+   |                                   + match_score + justification,
+   |                                   written back onto the same row
+   |
+   |  GET /jobs/{id}/candidates/shortlist
+   +--> ranked, best score first, unscored last
 ```
-
-Nothing is queued or scheduled. Each step is a plain request/response cycle, so
-a failed parse or a failed score never leaves a half-written record behind.
 
 ## LLM prompts
 
-Both prompts go to `gemini-3.6-flash` at `temperature=0.0` with
-`response_mime_type="application/json"`, so the API itself will not return prose
-or markdown fences. Responses are still parsed with `json.loads` and
-shape-checked before anything is written to the database, because valid JSON can
-still be the wrong JSON.
+Both go to `gemini-3.6-flash` at `temperature=0.0` with
+`response_mime_type="application/json"`, so the API will not return prose or
+fences. Replies are still `json.loads`-ed and shape-checked before anything is
+stored - valid JSON can still be the wrong JSON.
 
-### (a) Title / description matching
+### (a) Title / description check
 
-Runs before a job is created, in `backend/services/title_check.py`. This is
-deliberately the cheap call: `max_output_tokens=256`, and the answer is a
-two-key object rather than an analysis.
+`backend/services/title_check.py`. The cheap one: `max_output_tokens=256`,
+answer is `{"matches": bool, "reason": str}`. Written to be permissive - a
+vaguer or more/less senior title still matches, only a plainly different
+profession is rejected.
 
-Sent as `system_instruction`:
+`system_instruction`:
 
 ```text
 You check whether a job title names the same role as the job description it was posted with.
@@ -84,7 +64,7 @@ description does, such as the title "Doctor" over a description of an
 aerospace software engineering role.
 ```
 
-Sent as `contents`, with the two fields substituted in:
+`contents`:
 
 ```text
 <job_title>
@@ -98,26 +78,11 @@ Sent as `contents`, with the two fields substituted in:
 Does the title match the description? Return the JSON object.
 ```
 
-Expected reply:
-
-```json
-{
-  "matches": false,
-  "reason": "A doctor is not an aerospace software engineer."
-}
-```
-
-The prompt is permissive on purpose. A title that is vaguer, more senior or more
-junior than the description still counts as a match; only a plainly different
-profession or domain is rejected. Blocking a legitimate posting is a worse
-failure here than letting an odd title through.
-
 ### (b) Resume extraction and scoring
 
-Runs when a candidate is scored, in `backend/services/llm_matcher.py`, with
-`max_output_tokens=8192` to leave room for a long resume's extraction.
+`backend/services/llm_matcher.py`, `max_output_tokens=8192`.
 
-Sent as `system_instruction`:
+`system_instruction`:
 
 ```text
 You are a technical recruiter screening one resume against one job description.
@@ -153,7 +118,7 @@ qualifications or skills. If a text field is missing from the resume use an
 empty string, and if a list has nothing in it use an empty array.
 ```
 
-Sent as `contents`, with the job description and resume text substituted in:
+`contents`:
 
 ```text
 <job_description>
@@ -167,7 +132,7 @@ Sent as `contents`, with the job description and resume text substituted in:
 Score this resume against the job description and return the JSON object.
 ```
 
-Expected reply:
+Reply:
 
 ```json
 {
@@ -192,53 +157,20 @@ Expected reply:
 }
 ```
 
-### Response validation
+## Design decisions
 
-`match_candidate` rejects a reply that is not a JSON object, is missing any of
-the five keys, has a non-list extraction field, has a `match_score` that is not
-an integer from 1 to 10, or has a non-string `justification`. A reply the model
-withheld on safety grounds, one cut short by the token limit, and a prompt that
-was blocked outright are each reported as their own error. The endpoint maps
-those to `502`, and a missing API key to `503`.
-
-## Key design decisions
-
-**Extraction and scoring are one LLM call, not two.** The model has to read the
-whole resume in order to score it, so asking it to hand back what it read costs
-one more response field instead of a second round trip. It also keeps the two in
-sync: the justification cites the same experience that got extracted, which
-would not be guaranteed if a separate extraction pass had produced it.
-
-**`match_score` is an `Integer` column.** The prompt asks for a 1-10 integer and
-the parser refuses anything else, so the column matches the contract exactly.
-That makes ordering by score a plain numeric sort with no casting, and it stops
-`"8/10"` or `8.0` from landing in the column the shortlist has to sort on.
-
-**Unscored candidates stay in the shortlist.** They come back with a null
-`match_score` and sort last via `nullslast`, rather than being filtered out. An
-uploaded resume that has not been scored yet is a to-do item, and hiding it
-would make the list look complete when it is not. Candidates on the same score
-keep their upload order.
-
-**The title check fails open.** If Gemini is unconfigured, unreachable, or
-returns something unparseable, the service raises `TitleCheckUnavailable` and
-the route treats that as "no opinion" and creates the job anyway. The check is a
-guard rail against a mis-typed title, not an authorisation step, and blocking
-every job creation on a third-party outage would be the worse failure.
-
-**SQLite with `ON DELETE CASCADE` for job deletion.** The `candidates.job_id`
-foreign key is declared `ondelete="CASCADE"` and the relationship sets
-`passive_deletes=True`, so deleting a job clears its candidates in the database
-rather than by loading every child row into the ORM first. SQLite ignores
-foreign keys unless they are switched on per connection, so `PRAGMA
-foreign_keys=ON` is set from a connection event listener in
-`backend/db/session.py`.
+- Extraction and scoring are one call, not two - the model reads the whole
+  resume either way, and the justification then cites what was extracted.
+- `match_score` is an `Integer` column, so ordering is a plain numeric sort.
+- Unscored candidates stay in the shortlist with a null score, sorted last.
+- The title check fails open: if Gemini is down or unconfigured the job is
+  created anyway.
+- `candidates.job_id` is `ON DELETE CASCADE` with `passive_deletes=True`, so
+  deleting a job clears its candidates in the database.
 
 ## Setup and run
 
-From a clean clone. Needs Python 3.11+ and Node 18+.
-
-### Backend
+Python 3.11+, Node 18+.
 
 ```bash
 python -m venv venv
@@ -248,28 +180,22 @@ venv\Scripts\activate        # Windows
 
 pip install -r requirements.txt
 
-copy .env.example .env        # Windows
-# cp .env.example .env        # macOS / Linux
+copy .env.example .env        # cp on macOS / Linux
 ```
 
-Then open `.env` and set `GEMINI_API_KEY` to a key from
-[Google AI Studio](https://aistudio.google.com/apikey). Creating jobs and
-uploading resumes works without it; scoring returns `503` until it is set.
+Set `GEMINI_API_KEY` in `.env` (key from
+[Google AI Studio](https://aistudio.google.com/apikey)). Jobs and uploads work
+without it; scoring returns `503` until it is set.
 
 ```bash
 uvicorn backend.main:app --reload
 ```
 
-- API: http://127.0.0.1:8000
-- Interactive docs: http://127.0.0.1:8000/docs
-- Health check: http://127.0.0.1:8000/health
+Docs at http://127.0.0.1:8000/docs. Tables are created on startup. No
+migrations - after changing a model, delete `resume_screener.db` and let it
+rebuild.
 
-Tables are created on startup if they do not exist. There are no migrations, so
-after changing a model, delete `resume_screener.db` and let it be rebuilt.
-
-### Frontend
-
-In a second terminal, with the backend already running:
+Frontend, in a second terminal:
 
 ```bash
 cd frontend
@@ -277,35 +203,32 @@ npm install
 npm run dev
 ```
 
-Opens on http://localhost:5173 and talks to http://127.0.0.1:8000 by default.
-Both dev-server origins are already in the backend's `cors_origins`, so there is
-nothing else to configure. To point it elsewhere, copy `frontend/.env.example`
-to `frontend/.env` and set `VITE_API_BASE`.
+Runs on http://localhost:5173, talks to http://127.0.0.1:8000. Both dev-server
+origins are already in `cors_origins`. Override with `VITE_API_BASE` in
+`frontend/.env`.
 
-### Tests
+Tests:
 
 ```bash
 pytest
 ```
 
-The suite covers the parser, both model services, every endpoint, and the delete
-cascade. No test makes a network call: the Gemini client is faked at the call
-boundary, and the title check is stubbed to approve by default so creating a job
-in a test never reaches the API.
+Nothing in the suite hits the network - the Gemini client is faked and the
+title check is stubbed to approve.
 
 ## API endpoints
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| `GET` | `/health` | Service health check |
+| `GET` | `/health` | Health check |
 | `POST` | `/jobs` | Create a job; `422` if the title does not match the description |
 | `GET` | `/jobs` | List jobs, newest first |
-| `GET` | `/jobs/{job_id}` | Fetch a single job |
-| `DELETE` | `/jobs/{job_id}` | Delete a job and, by cascade, all of its candidates |
-| `POST` | `/jobs/{job_id}/candidates` | Upload a resume (`.pdf` or `.txt`), extract its text, store it |
-| `GET` | `/jobs/{job_id}/candidates` | List the candidates uploaded for a job |
-| `GET` | `/jobs/{job_id}/candidates/shortlist` | Rank a job's candidates by match score, best first |
-| `POST` | `/candidates/{candidate_id}/score` | Extract and score one resume against its job, then store the result |
+| `GET` | `/jobs/{job_id}` | Fetch one job |
+| `DELETE` | `/jobs/{job_id}` | Delete a job and, by cascade, its candidates |
+| `POST` | `/jobs/{job_id}/candidates` | Upload a resume, extract its text, store it |
+| `GET` | `/jobs/{job_id}/candidates` | List a job's candidates |
+| `GET` | `/jobs/{job_id}/candidates/shortlist` | Rank a job's candidates, best first |
+| `POST` | `/candidates/{candidate_id}/score` | Extract and score one resume, store the result |
 
 Uploads are capped at 10 MB and must be `.pdf` or `.txt`.
 
@@ -315,49 +238,18 @@ curl -X POST http://127.0.0.1:8000/jobs \
   -d '{"title": "Backend Engineer", "description": "Python, FastAPI, PostgreSQL."}'
 
 curl -X POST http://127.0.0.1:8000/jobs/1/candidates -F "file=@resume.pdf"
-
 curl -X POST http://127.0.0.1:8000/candidates/1/score
-
 curl http://127.0.0.1:8000/jobs/1/candidates/shortlist
 ```
 
-## Tech stack
+## Stack
 
-| Library | Version | Why |
-| --- | --- | --- |
-| fastapi | 0.141.1 | Typed request/response models and generated OpenAPI docs for free |
-| uvicorn[standard] | 0.52.4 | ASGI server for FastAPI, with reload during development |
-| pydantic | 2.13.4 | Validates payloads at the edge, so routes never see a blank title |
-| pydantic-settings | 2.15.0 | Loads config from `.env` into a typed `Settings` object |
-| python-multipart | 0.0.32 | Required by FastAPI to accept the resume file upload |
-| sqlalchemy | 2.0.52 | ORM with typed `Mapped[]` columns; declares the cascade the delete relies on |
-| pdfplumber | 0.11.10 | Reliable per-page text extraction from PDF resumes |
-| google-genai | 2.19.0 | Official Gemini SDK; supports the JSON response mode both prompts depend on |
-| httpx | 0.28.1 | Transport under the SDK; its errors are caught by name for clean failures |
-| python-dotenv | 1.2.3 | Reads `.env` during local development |
-| pytest | 9.1.1 | Test runner; fixtures hand each test a throwaway SQLite database |
-| react / react-dom | 18.3.1 | Component state is enough for a one-screen app |
-| vite | 6.0.7 | Fast dev server and build, with `VITE_API_BASE` for pointing at another API |
-| @vitejs/plugin-react | 4.3.4 | JSX transform and fast refresh |
+Backend: fastapi 0.141.1, uvicorn 0.52.4, pydantic 2.13.4, pydantic-settings
+2.15.0, python-multipart 0.0.32, sqlalchemy 2.0.52, pdfplumber 0.11.10,
+google-genai 2.19.0, httpx 0.28.1, python-dotenv 1.2.3, pytest 9.1.1.
 
-Styling is plain CSS in `frontend/src/styles.css`. No CSS framework, no
-component library.
+Frontend: react 18.3.1, vite 6.0.7, @vitejs/plugin-react 4.3.4. Plain CSS in
+`src/styles.css` - no CSS framework, no component library.
 
-## Project layout
-
-```text
-backend/
-  main.py          app setup, CORS, router mounting
-  config.py        settings loaded from the environment
-  api/routes/      HTTP endpoints, one module per resource
-  api/deps.py      shared lookups (get_job_or_404, get_candidate_or_404)
-  db/              engine, session, SQLite foreign-key pragma
-  models/          SQLAlchemy tables
-  schemas/         request and response shapes
-  services/        resume_parser, llm_matcher, title_check
-frontend/
-  src/components/  JobForm, JobList, ResumeUpload, Shortlist
-  src/api.js       every call to the backend
-tests/             one module per unit under test
-data/              sample resumes and job descriptions
-```
+httpx is a direct dependency rather than a transitive one because the matcher
+catches its connection errors by name.

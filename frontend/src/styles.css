@@ -60,7 +60,7 @@ body {
   padding: 28px 24px 64px;
 }
 
-/* ---------- Masthead ---------- */
+/* ----- Masthead ----- */
 
 header {
   padding: 26px 28px;
@@ -80,7 +80,7 @@ h1 {
   margin: 0 0 8px;
 }
 
-/* CSS-only logo mark: flat accent tile ruled like a document. */
+/* Logo mark: flat tile ruled like a document, no image asset. */
 h1::before {
   content: "";
   flex-shrink: 0;
@@ -107,7 +107,7 @@ header .muted {
   }
 }
 
-/* ---------- Section labels ---------- */
+/* -------- Section labels -------- */
 
 h2:not(.selected-job) {
   display: flex;
@@ -141,7 +141,7 @@ h4 {
   color: var(--muted);
 }
 
-/* ---------- Layout ---------- */
+/* ---- Layout ---- */
 
 .columns {
   display: grid;
@@ -177,7 +177,7 @@ form.card {
   gap: 8px;
 }
 
-/* ---------- Forms ---------- */
+/* ---- Forms ---- */
 
 label {
   font-size: 13px;
@@ -238,7 +238,7 @@ input[type="file"]::file-selector-button:hover {
   border-color: var(--accent);
 }
 
-/* ---------- Buttons ---------- */
+/* ----- Buttons ----- */
 
 button {
   align-self: flex-start;
@@ -279,7 +279,7 @@ button:disabled {
   box-shadow: none;
 }
 
-/* ---------- Job list ---------- */
+/* ------ Job list ------ */
 
 .job-list {
   list-style: none;
@@ -379,7 +379,7 @@ button.job .muted {
   line-height: 1.45;
 }
 
-/* ---------- Shortlist ---------- */
+/* ------- Shortlist ------- */
 
 .selected-job {
   font-size: 21px;
@@ -491,7 +491,7 @@ button.job .muted {
   margin-top: 20px;
 }
 
-/* ---------- Error banner ---------- */
+/* -------- Error banner -------- */
 
 .error {
   display: flex;

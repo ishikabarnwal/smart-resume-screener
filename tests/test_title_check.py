@@ -56,7 +56,7 @@ def run(client, title=TITLE, description=DESCRIPTION):
     return check_title_matches_description(title, description, client=client)
 
 
-# --- the two cases that matter ----------------------------------------------
+# --- the two cases that matter -----------------------------------------------
 
 
 def test_a_matching_title_is_accepted():
@@ -104,7 +104,7 @@ def test_the_call_stays_small():
     assert config.response_mime_type == "application/json"
 
 
-# --- anything else means "no opinion" ---------------------------------------
+# --- anything else means "no opinion" ----------------------------------------
 
 
 def test_a_missing_verdict_is_unavailable():

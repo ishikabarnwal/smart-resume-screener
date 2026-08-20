@@ -107,7 +107,7 @@ def test_a_created_job_accepts_candidate_uploads(client):
     assert client.get(f"/jobs/{job['id']}/candidates").json() == []
 
 
-# --- title / description agreement ------------------------------------------
+# --- title / description agreement -------------------------------------------
 
 
 def test_a_matching_title_is_created(client, monkeypatch):
