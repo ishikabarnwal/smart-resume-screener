@@ -25,7 +25,7 @@ class CandidateSummary(BaseModel):
     id: int
     job_id: int
     filename: str
-    match_score: float | None
+    match_score: int | None
     created_at: datetime
 
 
@@ -40,6 +40,6 @@ class CandidateDetail(BaseModel):
     extracted_skills: list
     extracted_experience: list
     extracted_education: list
-    match_score: float | None
+    match_score: int | None
     justification: str | None
     created_at: datetime

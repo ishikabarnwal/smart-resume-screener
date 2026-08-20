@@ -31,6 +31,9 @@ uvicorn backend.main:app --reload
 - API docs: http://127.0.0.1:8000/docs
 - Health check: http://127.0.0.1:8000/health
 
+Tables are created on startup if they do not exist. There are no migrations,
+so after changing a model, delete `resume_screener.db` and let it be rebuilt.
+
 ## Endpoints
 
 | Method | Path | Purpose |

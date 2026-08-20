@@ -63,7 +63,7 @@ def test_candidate_round_trips_its_json_columns(session):
             extracted_education=[
                 {"degree": "B.Tech", "institution": "NIT Trichy", "year": 2022}
             ],
-            match_score=82.5,
+            match_score=8,
             justification="Strong SQL background, light on stats.",
         )
     )
@@ -75,7 +75,7 @@ def test_candidate_round_trips_its_json_columns(session):
     assert candidate.extracted_skills == ["SQL", "Python", "Tableau"]
     assert candidate.extracted_experience[0]["company"] == "Zeta Retail"
     assert candidate.extracted_education[0]["year"] == 2022
-    assert candidate.match_score == pytest.approx(82.5)
+    assert candidate.match_score == 8
     assert candidate.justification == "Strong SQL background, light on stats."
     assert candidate.created_at is not None
 
@@ -132,3 +132,12 @@ def test_candidate_requires_an_existing_job(session):
 
     with pytest.raises(IntegrityError):
         session.commit()
+
+
+def test_match_score_is_stored_as_an_integer(engine):
+    types = {
+        column["name"]: str(column["type"])
+        for column in inspect(engine).get_columns("candidates")
+    }
+
+    assert types["match_score"] == "INTEGER"

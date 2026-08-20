@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
-from sqlalchemy import JSON, DateTime, Float, ForeignKey, String, Text
+from sqlalchemy import JSON, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.db.base import Base, utcnow
@@ -38,7 +38,8 @@ class Candidate(Base):
         JSON, default=list, nullable=False
     )
 
-    match_score: Mapped[float | None] = mapped_column(Float, default=None)
+    # Scored 1-10 by the matching service; None until the candidate is scored.
+    match_score: Mapped[int | None] = mapped_column(Integer, default=None)
     justification: Mapped[str | None] = mapped_column(Text, default=None)
 
     created_at: Mapped[datetime] = mapped_column(
