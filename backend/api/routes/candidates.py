@@ -2,13 +2,17 @@ import tempfile
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
-from sqlalchemy import select
+from sqlalchemy import nullslast, select
 from sqlalchemy.orm import Session
 
 from backend.api.deps import get_job_or_404
 from backend.db.session import get_db
 from backend.models import Candidate
-from backend.schemas.candidate import CandidateCreated, CandidateSummary
+from backend.schemas.candidate import (
+    CandidateCreated,
+    CandidateDetail,
+    CandidateSummary,
+)
 from backend.services.resume_parser import (
     SUPPORTED_EXTENSIONS,
     ResumeParsingError,
@@ -104,5 +108,26 @@ def list_candidates(
         select(Candidate)
         .where(Candidate.job_id == job_id)
         .order_by(Candidate.created_at.desc(), Candidate.id.desc())
+    )
+    return list(db.scalars(statement).all())
+
+
+@router.get("/shortlist", response_model=list[CandidateDetail])
+def shortlist_candidates(
+    job_id: int,
+    db: Session = Depends(get_db),
+) -> list[Candidate]:
+    """Rank a job's candidates by match score, best first.
+
+    Candidates that have not been scored yet are kept in the list rather than
+    hidden, and sort to the bottom with a null match_score. Candidates on the
+    same score keep their upload order.
+    """
+    get_job_or_404(db, job_id)
+
+    statement = (
+        select(Candidate)
+        .where(Candidate.job_id == job_id)
+        .order_by(nullslast(Candidate.match_score.desc()), Candidate.id)
     )
     return list(db.scalars(statement).all())

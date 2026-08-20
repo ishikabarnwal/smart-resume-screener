@@ -44,9 +44,14 @@ so after changing a model, delete `resume_screener.db` and let it be rebuilt.
 | GET | `/jobs/{job_id}` | Fetch a single job |
 | POST | `/jobs/{job_id}/candidates` | Upload a resume (`.pdf` or `.txt`), extract its text, store it |
 | GET | `/jobs/{job_id}/candidates` | List the candidates uploaded for a job |
+| GET | `/jobs/{job_id}/candidates/shortlist` | Rank a job's candidates by match score, best first |
 | POST | `/candidates/{candidate_id}/score` | Score a candidate's resume against its job and store the result |
 
 Uploads are capped at 10 MB and must be `.pdf` or `.txt`.
+
+The shortlist keeps candidates that have not been scored yet rather than
+hiding them: they sort to the bottom with a null `match_score`. Candidates on
+the same score stay in upload order.
 
 ```bash
 curl -X POST http://127.0.0.1:8000/jobs -H 'Content-Type: application/json' -d '{"title": "Backend Engineer", "description": "Python, FastAPI, PostgreSQL."}'
