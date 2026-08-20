@@ -9,6 +9,7 @@ with per-candidate match scores and reasoning.
 - SQLite for storage
 - pdfplumber for resume text extraction
 - Google Gemini for matching resume text against a job description
+- React (Vite) frontend
 
 ## Setup
 
@@ -157,6 +158,25 @@ not an integer from 1 to 10, or has a non-string `justification`. A
 reply the model withheld on safety grounds, one cut short by the token limit,
 and a prompt that was blocked outright are each reported as their own error.
 The endpoint maps these to 502, and a missing API key to 503.
+
+## Frontend
+
+A single-page React app in `frontend/`. Start the backend first, then:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+It opens on http://localhost:5173 and talks to http://127.0.0.1:8000 by default.
+Point it somewhere else by copying `frontend/.env.example` to `frontend/.env`
+and setting `VITE_API_BASE`. Those two dev-server origins are already in the
+backend's `cors_origins`, so no extra setup is needed.
+
+The page lets you create a job, pick one from the list, upload a `.pdf` or
+`.txt` resume against it, score any candidate, and read the resulting shortlist
+with its skills, experience, education and justification.
 
 ## Tests
 
