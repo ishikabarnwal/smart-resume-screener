@@ -8,14 +8,14 @@
   --text: #3d3a34;
   --muted: #7a7367;
 
-  /* Primary accent - dusty blue */
-  --accent: #7c9cb4;
-  --accent-hover: #6b8aa0;
-  --accent-active: #5a7890;
-  --accent-ink: #33506a;
-  --accent-soft: #edf2f6;
-  --accent-soft-border: #c9d8e3;
-  --accent-ring: rgba(124, 156, 180, 0.32);
+  /* Primary accent - deep blue-gray */
+  --accent: #4a6fa5;
+  --accent-hover: #3e5d8b;
+  --accent-active: #334c72;
+  --accent-ink: #2f4a70;
+  --accent-soft: #eaf0f8;
+  --accent-soft-border: #c3d3e8;
+  --accent-ring: rgba(74, 111, 165, 0.30);
 
   /* Secondary accent - sage green */
   --sage: #a8bfa0;
@@ -26,6 +26,7 @@
 
   /* Score bands */
   --high: #7c9cb4;
+  --high-border: #5f83a0;
   --high-ink: #21384b;
   --mid: #a8bfa0;
   --mid-ink: #2f4029;
@@ -90,8 +91,8 @@ h1::before {
     linear-gradient(#fff, #fff) 12px 14px / 20px 3px no-repeat,
     linear-gradient(#fff, #fff) 12px 21px / 15px 3px no-repeat,
     linear-gradient(#fff, #fff) 12px 28px / 11px 3px no-repeat,
-    linear-gradient(145deg, #93aec3 0%, var(--accent) 52%, var(--sage) 100%);
-  box-shadow: 0 2px 8px rgba(124, 156, 180, 0.4);
+    linear-gradient(145deg, #6b8dc2 0%, var(--accent) 52%, var(--sage) 100%);
+  box-shadow: 0 2px 8px rgba(74, 111, 165, 0.32);
 }
 
 header .muted {
@@ -388,7 +389,7 @@ button.job .muted {
 
 .score.high {
   background: var(--high);
-  border-color: var(--accent-active);
+  border-color: var(--high-border);
   color: var(--high-ink);
 }
 
