@@ -4,6 +4,14 @@ Upload a job description, upload resumes against it, get back a ranked
 shortlist. Every candidate carries a 1-10 match score, a written justification
 for it, and the skills, work history and education pulled out of their resume.
 
+## Live demo
+
+- App: https://smart-resume-screener-project.vercel.app
+- API: https://smart-resume-screener-api-semu.onrender.com
+
+The API is on a free tier that sleeps when idle, so the first request after a
+quiet spell takes 30-60 seconds while it wakes up. Later requests are normal.
+
 ## Architecture
 
 FastAPI + SQLAlchemy over SQLite on the backend, React 18 + Vite on the front,
