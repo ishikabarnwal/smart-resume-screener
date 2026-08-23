@@ -67,8 +67,8 @@ npm install
 npm run dev
 ```
 
-Runs on http://localhost:5173, talks to http://127.0.0.1:8000. Both dev-server
-origins are already in `cors_origins`. Override with `VITE_API_BASE` in
+Runs on http://localhost:5173, talks to http://localhost:8000. Both dev-server
+origins are already in `cors_origins`. Override with `VITE_API_URL` in
 `frontend/.env`.
 
 Tests:
