@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import Spinner from "./Spinner.jsx";
+
 export default function JobForm({ onCreate }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -43,6 +45,7 @@ export default function JobForm({ onCreate }) {
       />
 
       <button type="submit" disabled={!canSubmit}>
+        {busy && <Spinner />}
         {busy ? "Creating..." : "Create job"}
       </button>
     </form>

@@ -1,4 +1,12 @@
-export default function JobList({ jobs, selectedJobId, onSelect, onDelete }) {
+import { Loading } from "./Spinner.jsx";
+
+export default function JobList({
+  jobs,
+  loading,
+  selectedJobId,
+  onSelect,
+  onDelete,
+}) {
   function handleDelete(job) {
     const message = `Delete "${job.title}" and every resume uploaded against it?`;
     if (window.confirm(message)) onDelete(job.id);
@@ -8,8 +16,13 @@ export default function JobList({ jobs, selectedJobId, onSelect, onDelete }) {
     <section className="card">
       <h2>Jobs</h2>
 
-      {jobs.length === 0 ? (
-        <p className="muted">No jobs yet. Create one to get started.</p>
+      {loading ? (
+        <Loading label="Loading jobs..." />
+      ) : jobs.length === 0 ? (
+        <div className="empty">
+          <strong>No jobs yet</strong>
+          <span>Create one to get started.</span>
+        </div>
       ) : (
         <ul className="job-list">
           {jobs.map((job) => (
@@ -17,6 +30,7 @@ export default function JobList({ jobs, selectedJobId, onSelect, onDelete }) {
               <button
                 type="button"
                 className={job.id === selectedJobId ? "job selected" : "job"}
+                aria-pressed={job.id === selectedJobId}
                 onClick={() => onSelect(job.id)}
               >
                 <span className="job-title">{job.title}</span>

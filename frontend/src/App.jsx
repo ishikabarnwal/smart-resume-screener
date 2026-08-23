@@ -5,11 +5,14 @@ import JobForm from "./components/JobForm.jsx";
 import JobList from "./components/JobList.jsx";
 import ResumeUpload from "./components/ResumeUpload.jsx";
 import Shortlist from "./components/Shortlist.jsx";
+import StatsBar from "./components/StatsBar.jsx";
 
 export default function App() {
   const [jobs, setJobs] = useState([]);
+  const [jobsLoading, setJobsLoading] = useState(true);
   const [selectedJobId, setSelectedJobId] = useState(null);
   const [candidates, setCandidates] = useState([]);
+  const [shortlistLoading, setShortlistLoading] = useState(false);
   const [scoringId, setScoringId] = useState(null);
   const [error, setError] = useState(null);
 
@@ -18,14 +21,26 @@ export default function App() {
       setCandidates([]);
       return;
     }
-    setCandidates(await api.getShortlist(jobId));
+    setShortlistLoading(true);
+    try {
+      setCandidates(await api.getShortlist(jobId));
+    } finally {
+      setShortlistLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    api.listJobs().then(setJobs).catch((e) => setError(e.message));
+    api
+      .listJobs()
+      .then(setJobs)
+      .catch((e) => setError(e.message))
+      .finally(() => setJobsLoading(false));
   }, []);
 
   useEffect(() => {
+    // Drop the previous job's rows straight away so the panel shows its
+    // loading placeholder rather than a stale shortlist.
+    setCandidates([]);
     refreshShortlist(selectedJobId).catch((e) => setError(e.message));
   }, [selectedJobId, refreshShortlist]);
 
@@ -76,6 +91,10 @@ export default function App() {
 
   const selectedJob = jobs.find((job) => job.id === selectedJobId) ?? null;
 
+  // A refresh that still has rows on screen keeps showing its numbers; only a
+  // load with nothing on screen yet has no figures to report.
+  const statsPending = jobsLoading || (shortlistLoading && candidates.length === 0);
+
   return (
     <div className="page">
       <header>
@@ -99,6 +118,7 @@ export default function App() {
           <JobForm onCreate={handleCreateJob} />
           <JobList
             jobs={jobs}
+            loading={jobsLoading}
             selectedJobId={selectedJobId}
             onSelect={setSelectedJobId}
             onDelete={handleDeleteJob}
@@ -107,17 +127,33 @@ export default function App() {
         </div>
 
         <main className="content">
+          <StatsBar
+            jobs={jobs}
+            candidates={candidates}
+            hasSelection={Boolean(selectedJob)}
+            pending={statsPending}
+          />
+
           {selectedJob ? (
-            <>
+            <section>
               <h2 className="selected-job">{selectedJob.title}</h2>
               <Shortlist
+                key={selectedJob.id}
                 candidates={candidates}
+                loading={shortlistLoading}
                 onScore={handleScore}
                 scoringId={scoringId}
               />
-            </>
+            </section>
           ) : (
-            <p className="muted">Select a job to see its shortlist.</p>
+            <div className="empty">
+              <strong>No job selected</strong>
+              <span>
+                {jobs.length === 0
+                  ? "No jobs yet - create one to get started."
+                  : "Pick a job from the list to see its shortlist."}
+              </span>
+            </div>
           )}
         </main>
       </div>

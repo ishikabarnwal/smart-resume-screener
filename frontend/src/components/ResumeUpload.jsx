@@ -1,5 +1,7 @@
 import { useRef, useState } from "react";
 
+import Spinner from "./Spinner.jsx";
+
 export default function ResumeUpload({ disabled, onUpload }) {
   const inputRef = useRef(null);
   const [file, setFile] = useState(null);
@@ -36,6 +38,7 @@ export default function ResumeUpload({ disabled, onUpload }) {
           />
           <p className="muted">PDF or plain text, up to 10 MB.</p>
           <button type="submit" disabled={!file || busy}>
+            {busy && <Spinner />}
             {busy ? "Uploading..." : "Upload"}
           </button>
         </>

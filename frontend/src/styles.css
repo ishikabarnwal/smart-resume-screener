@@ -1,45 +1,41 @@
 :root {
-  /* Warm neutrals */
-  --bg: #f5f1e8;
-  --panel: #fbfaf6;
+  /* Cream ground, near-white cards */
+  --bg: #fff0c9;
+  --panel: #fffaf0;
   --panel-plain: #ffffff;
-  --border: #e6dfd0;
-  --border-strong: #d5cbb6;
-  --text: #3d3a34;
-  --muted: #7a7367;
+  --border: #ebe0c2;
+  --border-strong: #d8c9a4;
+  --text: #1a1a2e;
+  --muted: #565673;
 
-  /* Primary accent - deep blue-gray */
-  --accent: #4a6fa5;
-  --accent-hover: #3e5d8b;
-  --accent-active: #334c72;
-  --accent-ink: #2f4a70;
-  --accent-soft: #eaf0f8;
-  --accent-soft-border: #c3d3e8;
-  --accent-ring: rgba(74, 111, 165, 0.30);
-
-  /* Secondary accent - sage green */
-  --sage: #a8bfa0;
-  --sage-dark: #8fa888;
-  --sage-ink: #4a6043;
-  --sage-soft: #eef3ec;
-  --sage-soft-border: #cbdac5;
+  /* Primary accent - blueberry */
+  --accent: #242bbf;
+  --accent-hover: #1e24a3;
+  --accent-active: #181d87;
+  --accent-ink: #1e24a3;
+  --accent-soft: #e9eafa;
+  --accent-soft-border: #c7c9f2;
+  --accent-ring: rgba(36, 43, 191, 0.28);
 
   /* Score bands */
-  --high: #7c9cb4;
-  --high-border: #5f83a0;
-  --high-ink: #21384b;
-  --mid: #a8bfa0;
-  --mid-ink: #2f4029;
-  --low: #c17767;
-  --low-ink: #4a2119;
-  --low-soft: #f9eee9;
-  --low-soft-border: #e6c5b9;
+  --high: #242bbf;
+  --high-border: #181d87;
+  --high-ink: #ffffff;
+  --mid: #d4a017;
+  --mid-border: #b0840c;
+  --mid-ink: #3a2a00;
+  --low: #b23a48;
+  --low-border: #8e2c38;
+  --low-ink: #ffffff;
+  --low-soft: #fbeaec;
+  --low-soft-border: #ecc6cc;
+  --low-text: #8e2532;
 
   /* Shape */
   --radius: 12px;
   --radius-sm: 8px;
-  --shadow-sm: 0 1px 2px rgba(61, 58, 52, 0.05);
-  --shadow-md: 0 1px 3px rgba(61, 58, 52, 0.06), 0 6px 18px rgba(61, 58, 52, 0.05);
+  --shadow-sm: 0 1px 2px rgba(26, 26, 46, 0.06);
+  --shadow-md: 0 1px 3px rgba(26, 26, 46, 0.07), 0 6px 18px rgba(26, 26, 46, 0.06);
 }
 
 * {
@@ -55,7 +51,7 @@ body {
 }
 
 .page {
-  max-width: 1080px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 28px 24px 64px;
 }
@@ -145,13 +141,13 @@ h4 {
 
 .columns {
   display: grid;
-  grid-template-columns: 330px 1fr;
+  grid-template-columns: 340px 1fr;
   gap: 24px;
   align-items: start;
   margin-top: 24px;
 }
 
-@media (max-width: 800px) {
+@media (max-width: 860px) {
   .columns {
     grid-template-columns: 1fr;
   }
@@ -161,6 +157,13 @@ h4 {
   display: flex;
   flex-direction: column;
   gap: 20px;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
 }
 
 .card {
@@ -186,7 +189,9 @@ label {
 }
 
 input[type="text"],
+input[type="search"],
 input:not([type]),
+select,
 textarea {
   width: 100%;
   padding: 9px 11px;
@@ -199,7 +204,9 @@ textarea {
 }
 
 input[type="text"]:focus,
+input[type="search"]:focus,
 input:not([type]):focus,
+select:focus,
 textarea:focus {
   outline: none;
   border-color: var(--accent);
@@ -208,7 +215,7 @@ textarea:focus {
 
 input::placeholder,
 textarea::placeholder {
-  color: #a89f90;
+  color: #8d8aa0;
 }
 
 textarea {
@@ -279,24 +286,153 @@ button:disabled {
   box-shadow: none;
 }
 
+/* ----- Spinner / loading ----- */
+
+.spinner {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  opacity: 0.75;
+  animation: spin 0.6s linear infinite;
+}
+
+.spinner.lg {
+  width: 22px;
+  height: 22px;
+  border-width: 2.5px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+/* Keeps the label from jumping when a spinner appears inside a button. */
+button .spinner {
+  vertical-align: -2px;
+  margin-right: 8px;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 32px 20px;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+/* ----- Empty states ----- */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 28px 20px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--panel-plain);
+  text-align: center;
+}
+
+.empty strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.empty span {
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.empty.spaced {
+  margin-top: 16px;
+}
+
+/* ----- Stats bar ----- */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+}
+
+@media (max-width: 520px) {
+  .stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px 18px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.stat-value {
+  font-size: 27px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--accent-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+}
+
+.stat-note {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
 /* ------ Job list ------ */
 
 .job-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
 }
 
 .job-row {
   position: relative;
+  display: flex;
 }
 
 button.job {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  /* Stretch rather than hug, so cards in a grid row end level. */
+  align-self: stretch;
   width: 100%;
+  min-height: 78px;
   margin: 0;
   padding: 12px 40px 12px 14px;
   text-align: left;
@@ -305,6 +441,7 @@ button.job {
   background: var(--panel-plain);
   color: var(--text);
   border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   box-shadow: none;
 }
 
@@ -322,6 +459,10 @@ button.job.selected:hover:not(:disabled) {
   border-color: var(--accent);
   background: var(--accent-soft);
   box-shadow: inset 3px 0 0 var(--accent);
+}
+
+button.job.selected .job-title {
+  color: var(--accent-ink);
 }
 
 /* Sits over the top-right corner of the job button, which reserves room for it. */
@@ -367,7 +508,7 @@ button.job.selected:hover:not(:disabled) {
 .job-title {
   display: block;
   font-weight: 600;
-  margin-bottom: 3px;
+  margin-bottom: 1px;
 }
 
 button.job .muted {
@@ -385,27 +526,112 @@ button.job .muted {
   font-size: 21px;
   font-weight: 700;
   letter-spacing: -0.015em;
-  margin: 0 0 6px;
+  margin: 0 0 14px;
+}
+
+.shortlist-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 18px;
+  margin-bottom: 14px;
+}
+
+/* The h2 grows so its trailing rule still spans the row. */
+.shortlist-head h2 {
+  flex: 1 1 160px;
+  margin: 0;
+}
+
+.shortlist-head p {
+  flex-shrink: 0;
+  margin: 0;
+  font-size: 13.5px;
+}
+
+.shortlist-note {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+}
+
+/* Filter row: the filename search grows, the score select stays compact. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+
+.filters .field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.filters .field.grow {
+  flex: 1 1 200px;
+}
+
+.filters label {
+  flex-shrink: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.filters select {
+  width: auto;
+}
+
+.filters button {
+  margin: 0;
+  padding: 8px 14px;
+  font-size: 13.5px;
+  background: transparent;
+  border-color: var(--border-strong);
+  color: var(--muted);
+  box-shadow: none;
+}
+
+.filters button:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent-soft-border);
+  color: var(--accent-ink);
+}
+
+.filter-count {
+  margin: 12px 0 0;
+  font-size: 13px;
 }
 
 .candidate-list {
   list-style: none;
-  margin: 18px 0 0;
+  margin: 16px 0 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
   gap: 16px;
+  align-items: stretch;
 }
 
 .candidate {
+  display: flex;
+  flex-direction: column;
   padding: 22px;
   box-shadow: var(--shadow-md);
   transition: box-shadow 0.15s ease, border-color 0.15s ease;
 }
 
 .candidate:hover {
-  border-color: var(--border-strong);
-  box-shadow: 0 1px 3px rgba(61, 58, 52, 0.07), 0 12px 28px rgba(61, 58, 52, 0.07);
+  border-color: var(--accent-soft-border);
+  box-shadow: 0 1px 3px rgba(26, 26, 46, 0.08), 0 12px 28px rgba(26, 26, 46, 0.08);
 }
 
 .candidate-head {
@@ -415,6 +641,29 @@ button.job .muted {
   gap: 16px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--border);
+}
+
+.candidate-name {
+  min-width: 0;
+}
+
+.candidate-name strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.candidate-name .muted {
+  font-size: 12.5px;
+}
+
+/* Pushes every card's action button onto the same bottom edge across a grid row. */
+.candidate-action {
+  margin-top: auto;
+  padding-top: 20px;
+}
+
+.candidate-action button {
+  margin: 0;
 }
 
 .score {
@@ -438,13 +687,13 @@ button.job .muted {
 
 .score.mid {
   background: var(--mid);
-  border-color: var(--sage-dark);
+  border-color: var(--mid-border);
   color: var(--mid-ink);
 }
 
 .score.low {
   background: var(--low);
-  border-color: #a75f50;
+  border-color: var(--low-border);
   color: var(--low-ink);
 }
 
@@ -478,17 +727,13 @@ button.job .muted {
 }
 
 .chip {
-  background: var(--sage-soft);
-  border: 1px solid var(--sage-soft-border);
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-soft-border);
   border-radius: 999px;
   padding: 4px 12px;
   font-size: 13px;
   font-weight: 500;
-  color: var(--sage-ink);
-}
-
-.candidate button {
-  margin-top: 20px;
+  color: var(--accent-ink);
 }
 
 /* -------- Error banner -------- */
@@ -504,7 +749,7 @@ button.job .muted {
   border-left: 4px solid var(--low);
   border-radius: var(--radius-sm);
   background: var(--low-soft);
-  color: #8c4636;
+  color: var(--low-text);
   box-shadow: var(--shadow-sm);
 }
 
