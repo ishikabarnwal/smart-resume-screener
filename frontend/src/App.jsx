@@ -44,14 +44,17 @@ export default function App() {
     refreshShortlist(selectedJobId).catch((e) => setError(e.message));
   }, [selectedJobId, refreshShortlist]);
 
-  async function handleCreateJob(title, description) {
+  /** Returns whether the job was created, so the form only clears on success. */
+  async function handleCreateJob(title, source) {
     setError(null);
     try {
-      const job = await api.createJob(title, description);
+      const job = await api.createJob(title, source);
       setJobs((current) => [job, ...current]);
       setSelectedJobId(job.id);
+      return true;
     } catch (e) {
       setError(e.message);
+      return false;
     }
   }
 

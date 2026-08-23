@@ -27,7 +27,20 @@ export function listJobs() {
   return request("/jobs");
 }
 
-export function createJob(title, description) {
+/**
+ * Create a job from either pasted text or an uploaded .pdf/.txt.
+ *
+ * A file goes up as multipart and the server extracts its text; pasted text
+ * goes up as JSON. Either way the job is stored with a plain description.
+ */
+export function createJob(title, { description, file }) {
+  if (file) {
+    const form = new FormData();
+    form.append("title", title);
+    form.append("file", file);
+    return request("/jobs", { method: "POST", body: form });
+  }
+
   return request("/jobs", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
